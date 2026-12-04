@@ -1,1226 +1,845 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-    />
-    <title>HETAIRA SPIRAL // RESONANCE PLAYER</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;400;700;900&family=Space+Grotesk:wght@300;500;700&display=swap"
-      rel="stylesheet"
-    />
-    <script src="config.js"></script>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SAMARITAN // RESONANCE PLAYER</title>
+  <meta name="rating" content="adult">
+  <meta name="rta" content="RTA-5042-1996-1400-1577-RTA">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;400;700;900&family=Space+Grotesk:wght@300;500;700&display=swap" rel="stylesheet">
+  <script src="config.js"></script>
+  <script src="age-gate.js"></script>
+  
+  <style>
+    :root {
+      --samaritan-crimson: #ff2a55;
+      --samaritan-glow: rgba(255, 42, 85, 0.45);
+      --samaritan-deep-glow: rgba(255, 42, 85, 0.12);
+      --zen-black: #040508;
+      --zen-white: #f3f6fa;
+      --muted-gray: rgba(255, 255, 255, 0.4);
+      --hud-border: rgba(255, 255, 255, 0.08);
+    }
 
-    <style>
-      :root {
-        --samaritan-crimson: #ff2a55;
-        --samaritan-glow: rgba(255, 42, 85, 0.45);
-        --samaritan-deep-glow: rgba(255, 42, 85, 0.12);
-        --zen-black: #040508;
-        --zen-white: #f3f6fa;
-        --muted-gray: rgba(255, 255, 255, 0.4);
-        --hud-border: rgba(255, 255, 255, 0.08);
-        --sd-spiral-duration: 2.8s;
-      }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
 
-      * {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-        user-select: none;
-        -webkit-user-select: none;
-      }
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 50%, #080d16 0%, #030407 100%);
+      color: var(--zen-white);
+      font-family: 'Outfit', sans-serif;
+    }
 
-      body,
-      html {
-        width: 100%;
-        height: 100%;
-        overflow: hidden;
-        background: radial-gradient(
-          circle at 50% 50%,
-          #080d16 0%,
-          #030407 100%
-        );
-        color: var(--zen-white);
-        font-family: "Outfit", sans-serif;
-      }
+    /* Ambient Canvas */
+    #ambientCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
 
-      /* Ambient Wave Canvas */
-      #ambientCanvas {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        z-index: 3; /* in front of the spiral */
-        pointer-events: none;
-      }
+    .vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, transparent 30%, rgba(0, 0, 0, 0.8) 100%);
+      pointer-events: none;
+      z-index: 2;
+    }
 
-      .vignette {
-        position: absolute;
-        inset: 0;
-        background: radial-gradient(
-          circle at center,
-          transparent 20%,
-          rgba(0, 0, 0, 0.85) 100%
-        );
-        pointer-events: none;
-        z-index: 2;
-      }
+    /* Framing Brackets */
+    .hud-frame {
+      position: absolute;
+      inset: 20px;
+      pointer-events: none;
+      border: 1px solid var(--hud-border);
+      border-radius: 4px;
+      z-index: 5;
+      transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1);
+    }
 
-      /* Hypnotic Red Spiral Stage */
-      .spiral-stage {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: max(145vw, 145vh);
-        height: max(145vw, 145vh);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        pointer-events: none;
-        z-index: 1; /* behind the ambient lines/circles */
-        opacity: 0.38; /* Light subtle spiral behind the text */
-        transition: opacity 0.8s ease;
-      }
+    .corner {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-color: var(--samaritan-crimson);
+      border-style: solid;
+      opacity: 0.85;
+      filter: drop-shadow(0 0 6px var(--samaritan-glow));
+    }
+    .corner.tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+    .corner.tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+    .corner.bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+    .corner.br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
 
-      #spiralCanvas {
-        width: 100%;
-        height: 100%;
-        border-radius: 50%;
-        animation: sd-spiral-rotate var(--sd-spiral-duration, 2.8s) linear
-          infinite;
-        animation-play-state: paused;
-        will-change: transform;
-      }
+    /* Header */
+    .hud-header {
+      position: absolute;
+      top: 32px;
+      left: 40px;
+      right: 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Space Grotesk', monospace;
+      font-size: 0.78rem;
+      letter-spacing: 3px;
+      color: var(--muted-gray);
+      z-index: 6;
+      transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1);
+    }
 
-      .spiral-spinning #spiralCanvas {
-        animation-play-state: running;
-      }
+    .system-badge {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #fff;
+    }
 
-      @keyframes sd-spiral-rotate {
-        from {
-          transform: rotate(0deg);
-        }
-        to {
-          transform: rotate(-360deg);
-        }
-      }
+    .badge-pill {
+      background: linear-gradient(135deg, var(--samaritan-crimson), #c40030);
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 12px;
+      letter-spacing: 1.5px;
+      box-shadow: 0 0 12px var(--samaritan-glow);
+      text-transform: uppercase;
+    }
 
-      /* Framing Brackets */
-      .hud-frame {
-        position: absolute;
-        inset: 20px;
-        pointer-events: none;
-        border: 1px solid var(--hud-border);
-        border-radius: 4px;
-        z-index: 5;
-        transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-      }
+    #remainingTime {
+      color: var(--samaritan-crimson);
+      font-weight: 700;
+      text-shadow: 0 0 10px var(--samaritan-glow);
+    }
 
-      .corner {
-        position: absolute;
-        width: 16px;
-        height: 16px;
-        border-color: var(--samaritan-crimson);
-        border-style: solid;
-        opacity: 0.85;
-        filter: drop-shadow(0 0 6px var(--samaritan-glow));
-      }
-      .corner.tl {
-        top: -1px;
-        left: -1px;
-        border-width: 2px 0 0 2px;
-      }
-      .corner.tr {
-        top: -1px;
-        right: -1px;
-        border-width: 2px 2px 0 0;
-      }
-      .corner.bl {
-        bottom: -1px;
-        left: -1px;
-        border-width: 0 0 2px 2px;
-      }
-      .corner.br {
-        bottom: -1px;
-        right: -1px;
-        border-width: 0 2px 2px 0;
-      }
+    /* Central Hypnotic Word Display */
+    .viewport-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+      pointer-events: none;
+      padding: 0 5vw;
+    }
 
-      /* Header */
-      .hud-header {
-        position: absolute;
-        top: 32px;
-        left: 40px;
-        right: 40px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-family: "Space Grotesk", monospace;
-        font-size: 0.78rem;
-        letter-spacing: 3px;
-        color: var(--muted-gray);
-        z-index: 6;
-        transition:
-          opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1),
-          transform 0.5s ease;
-      }
+    .samaritan-word {
+      font-size: clamp(3.2rem, 9.5vw, 7.5rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      line-height: 1;
+      white-space: nowrap;
+      text-shadow: 0 0 35px rgba(255, 255, 255, 0.3), 0 0 80px var(--samaritan-deep-glow);
+      transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.28s ease, opacity 0.2s ease;
+      opacity: 1;
+      filter: blur(0px);
+      margin-bottom: 20px;
+    }
 
-      .system-badge {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        color: #fff;
-      }
+    .samaritan-word.transitioning {
+      opacity: 0.35;
+      filter: blur(6px);
+      transform: scale(0.97);
+    }
 
-      .badge-pill {
-        background: linear-gradient(135deg, var(--samaritan-crimson), #c40030);
-        color: #fff;
-        font-size: 0.65rem;
-        font-weight: 700;
-        padding: 4px 10px;
-        border-radius: 12px;
-        letter-spacing: 1.5px;
-        box-shadow: 0 0 12px var(--samaritan-glow);
-        text-transform: uppercase;
-      }
+    .samaritan-marker {
+      width: 0;
+      height: 0;
+      border-left: 12px solid transparent;
+      border-right: 12px solid transparent;
+      border-bottom: 22px solid var(--samaritan-crimson);
+      filter: drop-shadow(0 0 14px var(--samaritan-crimson));
+      animation: hypnoticFloat 3.8s ease-in-out infinite alternate;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
 
-      #remainingTime {
-        color: var(--samaritan-crimson);
-        font-weight: 700;
-        text-shadow: 0 0 10px var(--samaritan-glow);
-      }
+    @keyframes hypnoticFloat {
+      0% { transform: translateY(0px) scale(0.95); opacity: 0.75; }
+      100% { transform: translateY(8px) scale(1.05); opacity: 1; filter: drop-shadow(0 0 24px rgba(255, 42, 85, 0.9)); }
+    }
 
-      /* Central Hypnotic Word Display */
-      .viewport-center {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        z-index: 4;
-        pointer-events: none;
-        padding: 0 5vw;
-      }
+    /* Controls Dock */
+    .hud-controls {
+      position: absolute;
+      bottom: 32px;
+      left: 40px;
+      right: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      z-index: 20;
+      font-family: 'Space Grotesk', monospace;
+      transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1), transform 1s ease;
+    }
 
-      .samaritan-word {
-        font-size: clamp(3.2rem, 9.5vw, 7.5rem);
-        font-weight: 900;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        line-height: 1;
-        white-space: nowrap;
-        text-shadow:
-          0 0 25px rgba(0, 0, 0, 0.9),
-          0 0 45px rgba(0, 0, 0, 0.8),
-          0 0 70px var(--samaritan-deep-glow);
-        transition:
-          transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
-          filter 0.28s ease,
-          opacity 0.2s ease;
-        opacity: 1;
-        filter: blur(0px);
-        margin-bottom: 20px;
-      }
+    .autohide {
+      opacity: 0.05 !important;
+      transform: translateY(6px);
+    }
 
-      .samaritan-word.transitioning {
-        opacity: 0.35;
-        filter: blur(6px);
-        transform: scale(0.97);
-      }
+    body:hover .autohide {
+      opacity: 1 !important;
+      transform: translateY(0);
+    }
 
-      .samaritan-marker {
-        width: 0;
-        height: 0;
-        border-left: 12px solid transparent;
-        border-right: 12px solid transparent;
-        border-bottom: 22px solid var(--samaritan-crimson);
-        filter: drop-shadow(0 0 16px var(--samaritan-crimson));
-        animation: hypnoticFloat 3.8s ease-in-out infinite alternate;
-        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      }
+    .playback-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
 
-      @keyframes hypnoticFloat {
-        0% {
-          transform: translateY(0px) scale(0.95);
-          opacity: 0.75;
-        }
-        100% {
-          transform: translateY(8px) scale(1.05);
-          opacity: 1;
-          filter: drop-shadow(0 0 24px rgba(255, 42, 85, 0.9));
-        }
-      }
+    .hud-btn {
+      background: rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--zen-white);
+      padding: 10px 18px;
+      font-family: 'Space Grotesk', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 1.5px;
+      border-radius: 30px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+    }
 
-      /* Controls Dock */
-      .hud-controls {
-        position: absolute;
-        bottom: 32px;
-        left: 40px;
-        right: 40px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 20px;
-        z-index: 20;
-        font-family: "Space Grotesk", monospace;
-        transition:
-          opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1),
-          transform 0.5s ease;
-      }
+    .hud-btn:hover {
+      background: var(--samaritan-crimson);
+      border-color: var(--samaritan-crimson);
+      box-shadow: 0 0 20px var(--samaritan-glow);
+      color: #fff;
+      transform: translateY(-2px);
+    }
 
-      .autohide {
-        opacity: 0 !important;
-        pointer-events: none !important;
-        transform: translateY(14px);
-      }
+    .progress-container {
+      flex: 1;
+      max-width: 700px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
 
-      /* Fullscreen Auto-hide Behavior */
-      :fullscreen,
-      :-webkit-full-screen {
-        cursor: default;
-      }
+    .progress-track-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
 
-      :fullscreen.idle-hidden,
-      :-webkit-full-screen.idle-hidden {
-        cursor: none;
-      }
+    .progress-bar {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      position: relative;
+      border-radius: 4px;
+    }
 
-      :fullscreen .hud-controls,
-      :-webkit-full-screen .hud-controls {
-        opacity: 0;
-        pointer-events: none;
-        transform: translateY(20px);
-      }
+    .progress-filled {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff2a55, #ff6b8b);
+      border-radius: 4px;
+      box-shadow: 0 0 14px var(--samaritan-crimson);
+    }
 
-      :fullscreen .hud-header,
-      :-webkit-full-screen .hud-header {
-        opacity: 0;
-        pointer-events: none;
-        transform: translateY(-20px);
-      }
+    .time-readout {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      letter-spacing: 2px;
+      color: var(--muted-gray);
+    }
 
-      :fullscreen .hud-frame,
-      :-webkit-full-screen .hud-frame {
-        opacity: 0;
-        pointer-events: none;
-      }
+    /* Modal for ID entry */
+    .selection-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(4, 5, 8, 0.95);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      font-family: 'Space Grotesk', monospace;
+    }
 
-      :fullscreen.controls-active .hud-controls,
-      :-webkit-full-screen.controls-active .hud-controls {
-        opacity: 1;
-        pointer-events: auto;
-        transform: translateY(0);
-      }
+    .selection-modal.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
 
-      :fullscreen.controls-active .hud-header,
-      :-webkit-full-screen.controls-active .hud-header {
-        opacity: 1;
-        pointer-events: auto;
-        transform: translateY(0);
-      }
+    .modal-box {
+      width: 90%;
+      max-width: 450px;
+      background: rgba(18, 22, 32, 0.6);
+      border: 1px solid rgba(255, 42, 85, 0.3);
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.9), 0 0 25px var(--samaritan-deep-glow);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      padding: 30px;
+    }
 
-      :fullscreen.controls-active .hud-frame,
-      :-webkit-full-screen.controls-active .hud-frame {
-        opacity: 1;
-        pointer-events: none;
-      }
+    .modal-box h2 {
+      font-size: 1.1rem;
+      letter-spacing: 3px;
+      color: #fff;
+      margin-bottom: 20px;
+      text-align: center;
+      border-bottom: 1px solid var(--hud-border);
+      padding-bottom: 15px;
+    }
 
-      .playback-group {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-      }
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
 
-      .hud-btn {
-        background: rgba(255, 255, 255, 0.04);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        color: var(--zen-white);
-        padding: 10px 18px;
-        font-family: "Space Grotesk", monospace;
-        font-size: 0.75rem;
-        letter-spacing: 1.5px;
-        border-radius: 30px;
-        cursor: pointer;
-        text-transform: uppercase;
-        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 44px;
-      }
+    .input-group label {
+      font-size: 0.75rem;
+      color: var(--muted-gray);
+      letter-spacing: 2px;
+    }
 
-      .hud-btn:hover {
-        background: var(--samaritan-crimson);
-        border-color: var(--samaritan-crimson);
-        box-shadow: 0 0 20px var(--samaritan-glow);
-        color: #fff;
-        transform: translateY(-2px);
-      }
+    .modal-input {
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 4px;
+      color: #f3f6fa;
+      font-family: 'Space Grotesk', monospace;
+      padding: 12px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
 
-      .progress-container {
-        flex: 1;
-        max-width: 700px;
-        display: flex;
-        align-items: center;
-        gap: 16px;
-      }
+    .modal-input:focus {
+      border-color: var(--samaritan-crimson);
+      box-shadow: 0 0 10px var(--samaritan-glow);
+    }
 
-      .progress-track-wrapper {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
+    .btn-large {
+      background: var(--samaritan-crimson);
+      color: #fff;
+      border: none;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      border-radius: 4px;
+      cursor: pointer;
+      box-shadow: 0 0 20px var(--samaritan-glow);
+      font-family: 'Space Grotesk', monospace;
+      text-transform: uppercase;
+      margin-top: 10px;
+    }
 
-      .progress-bar {
-        width: 100%;
-        height: 4px;
-        background: rgba(255, 255, 255, 0.08);
-        cursor: pointer;
-        position: relative;
-        border-radius: 4px;
-      }
+    .btn-large:active {
+      transform: scale(0.98);
+    }
 
-      .progress-filled {
-        height: 100%;
-        width: 0%;
-        background: linear-gradient(90deg, #ff2a55, #ff6b8b);
-        border-radius: 4px;
-        box-shadow: 0 0 14px var(--samaritan-crimson);
-      }
+    /* Small/Landscape Adjustments */
+    @media (max-height: 520px) {
+      .hud-frame { inset: 8px; }
+      .hud-header { top: 14px; left: 20px; right: 20px; font-size: 0.68rem; }
+      .hud-controls { bottom: 14px; left: 20px; right: 20px; gap: 12px; }
+      .samaritan-word { font-size: clamp(2.2rem, 8vw, 3.8rem); margin-bottom: 10px; }
+      .samaritan-marker { border-left-width: 8px; border-right-width: 8px; border-bottom-width: 14px; }
+      .hud-btn { padding: 8px 12px; font-size: 0.68rem; }
+    }
+  </style>
+</head>
+<body>
 
-      .time-readout {
-        display: flex;
-        justify-content: space-between;
-        font-size: 0.7rem;
-        letter-spacing: 2px;
-        color: var(--muted-gray);
-      }
+  <canvas id="ambientCanvas"></canvas>
+  <div class="vignette"></div>
 
-      /* Modal for ID entry */
-      .selection-modal {
-        position: absolute;
-        inset: 0;
-        background: rgba(4, 5, 8, 0.95);
-        backdrop-filter: blur(15px);
-        -webkit-backdrop-filter: blur(15px);
-        z-index: 100;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.35s ease;
-        font-family: "Space Grotesk", monospace;
-      }
+  <!-- HUD Framing -->
+  <div class="hud-frame" id="hudFrame">
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+  </div>
 
-      .selection-modal.open {
-        opacity: 1;
-        pointer-events: auto;
-      }
+  <!-- Telemetry Header -->
+  <div class="hud-header" id="hudHeader">
+    <div class="system-badge">
+      <span class="badge-pill" id="trackTitle">AWAITING DATA...</span>
+    </div>
+    <div id="remainingTime">-00:00.0</div>
+  </div>
 
-      .modal-box {
-        width: 90%;
-        max-width: 450px;
-        background: rgba(18, 22, 32, 0.6);
-        border: 1px solid rgba(255, 42, 85, 0.3);
-        box-shadow:
-          0 0 50px rgba(0, 0, 0, 0.9),
-          0 0 25px var(--samaritan-deep-glow);
-        border-radius: 8px;
-        display: flex;
-        flex-direction: column;
-        padding: 30px;
-      }
+  <!-- Hypnotic Center Display -->
+  <div class="viewport-center">
+    <div class="samaritan-word" id="wordDisplay">INITIALIZING</div>
+    <div class="samaritan-marker" id="marker"></div>
+  </div>
 
-      .modal-box h2 {
-        font-size: 1.1rem;
-        letter-spacing: 3px;
-        color: #fff;
-        margin-bottom: 20px;
-        text-align: center;
-        border-bottom: 1px solid var(--hud-border);
-        padding-bottom: 15px;
-      }
-
-      .input-group {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        margin-bottom: 20px;
-      }
-
-      .input-group label {
-        font-size: 0.75rem;
-        color: var(--muted-gray);
-        letter-spacing: 2px;
-      }
-
-      .modal-input {
-        background: rgba(0, 0, 0, 0.5);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 4px;
-        color: #f3f6fa;
-        font-family: "Space Grotesk", monospace;
-        padding: 12px;
-        font-size: 0.9rem;
-        outline: none;
-        transition: border-color 0.2s;
-      }
-
-      .modal-input:focus {
-        border-color: var(--samaritan-crimson);
-        box-shadow: 0 0 10px var(--samaritan-glow);
-      }
-
-      .btn-large {
-        background: var(--samaritan-crimson);
-        color: #fff;
-        border: none;
-        padding: 14px;
-        font-size: 1rem;
-        font-weight: 700;
-        letter-spacing: 3px;
-        border-radius: 4px;
-        cursor: pointer;
-        box-shadow: 0 0 20px var(--samaritan-glow);
-        font-family: "Space Grotesk", monospace;
-        text-transform: uppercase;
-        margin-top: 10px;
-      }
-
-      .btn-large:active {
-        transform: scale(0.98);
-      }
-
-      /* Small/Landscape Adjustments */
-      @media (max-height: 520px) {
-        .hud-frame {
-          inset: 8px;
-        }
-        .hud-header {
-          top: 14px;
-          left: 20px;
-          right: 20px;
-          font-size: 0.68rem;
-        }
-        .hud-controls {
-          bottom: 14px;
-          left: 20px;
-          right: 20px;
-          gap: 12px;
-        }
-        .samaritan-word {
-          font-size: clamp(2.2rem, 8vw, 3.8rem);
-          margin-bottom: 10px;
-        }
-        .samaritan-marker {
-          border-left-width: 8px;
-          border-right-width: 8px;
-          border-bottom-width: 14px;
-        }
-        .hud-btn {
-          padding: 8px 12px;
-          font-size: 0.68rem;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <!-- Hypnotic Red Spiral Stage -->
-    <div class="spiral-stage" id="spiralStage">
-      <canvas id="spiralCanvas"></canvas>
+  <!-- Glass Controls Dock -->
+  <div class="hud-controls" id="hudControls">
+    <div class="playback-group">
+      <button class="hud-btn" id="playBtn">▶ PLAY</button>
     </div>
 
-    <div>
-      <canvas id="ambientCanvas"></canvas>
-      <div class="vignette"></div>
-    </div>
-
-    <!-- HUD Framing -->
-    <div class="hud-frame" id="hudFrame">
-      <div class="corner tl"></div>
-      <div class="corner tr"></div>
-      <div class="corner bl"></div>
-      <div class="corner br"></div>
-    </div>
-
-    <!-- Telemetry Header -->
-    <div class="hud-header" id="hudHeader">
-      <div class="system-badge">
-        <span class="badge-pill" id="trackTitle">AWAITING DATA...</span>
-      </div>
-      <div id="remainingTime">-00:00.0</div>
-    </div>
-
-    <!-- Hypnotic Center Display -->
-    <div class="viewport-center">
-      <div class="samaritan-word" id="wordDisplay">INITIALIZING</div>
-    </div>
-
-    <!-- Glass Controls Dock -->
-    <div class="hud-controls" id="hudControls">
-      <div class="playback-group">
-        <button class="hud-btn" id="playBtn">▶ PLAY</button>
-      </div>
-
-      <div class="progress-container">
-        <button class="hud-btn" id="rwBtn">⏪ 10S</button>
-
-        <div class="progress-track-wrapper">
-          <div class="progress-bar" id="progressBar">
-            <div class="progress-filled" id="progressFilled"></div>
-          </div>
-          <div class="time-readout">
-            <span id="currentTime">00:00.0</span>
-            <span id="totalTime">00:00.0</span>
-          </div>
+    <div class="progress-container">
+      <button class="hud-btn" id="rwBtn">⏪ 10S</button>
+      
+      <div class="progress-track-wrapper">
+        <div class="progress-bar" id="progressBar">
+          <div class="progress-filled" id="progressFilled"></div>
         </div>
-
-        <button class="hud-btn" id="ffBtn">10S ⏩</button>
+        <div class="time-readout">
+          <span id="currentTime">00:00.0</span>
+          <span id="threatStatus" style="color:var(--samaritan-crimson);">FLOW STATE: LOCKED</span>
+          <span id="totalTime">00:00.0</span>
+        </div>
       </div>
 
-      <div class="playback-group">
-        <button class="hud-btn" id="fsBtn">FULLSCREEN</button>
-      </div>
+      <button class="hud-btn" id="ffBtn">10S ⏩</button>
     </div>
 
-    <!-- Selection Modal (Fallback if URL params are missing) -->
-    <div class="selection-modal" id="selectionModal">
-      <div class="modal-box">
-        <h2>SYSTEM OVERRIDE</h2>
-        <div class="input-group">
-          <label>ARTIST UUID</label>
-          <input
-            type="text"
-            class="modal-input"
-            id="inputArtist"
-            placeholder="e.g. 7ce7929c-..."
-          />
-        </div>
-        <div class="input-group">
-          <label>AUDIO UUID</label>
-          <input
-            type="text"
-            class="modal-input"
-            id="inputUuid"
-            placeholder="e.g. 0d16535d-..."
-          />
-        </div>
-        <button class="btn-large" id="loadDataBtn">INITIALIZE PROTOCOL</button>
-      </div>
+    <div class="playback-group">
+      <button class="hud-btn" id="fsBtn">FULLSCREEN</button>
     </div>
+  </div>
 
-    <audio id="audioSource" preload="metadata" crossorigin="anonymous"></audio>
+  <!-- Selection Modal (Fallback if URL params are missing) -->
+  <div class="selection-modal" id="selectionModal">
+    <div class="modal-box">
+      <h2>SYSTEM OVERRIDE</h2>
+      <div class="input-group">
+        <label>ARTIST UUID</label>
+        <input type="text" class="modal-input" id="inputArtist" placeholder="e.g. 7ce7929c-...">
+      </div>
+      <div class="input-group">
+        <label>AUDIO UUID</label>
+        <input type="text" class="modal-input" id="inputUuid" placeholder="e.g. 0d16535d-...">
+      </div>
+      <button class="btn-large" id="loadDataBtn">INITIALIZE PROTOCOL</button>
+    </div>
+  </div>
 
-    <script>
-      // DOM References
-      const audio = document.getElementById("audioSource");
-      const wordDisplay = document.getElementById("wordDisplay");
-      const marker = document.getElementById("marker");
-      const playBtn = document.getElementById("playBtn");
-      const rwBtn = document.getElementById("rwBtn");
-      const ffBtn = document.getElementById("ffBtn");
-      const fsBtn = document.getElementById("fsBtn");
-      const progressBar = document.getElementById("progressBar");
-      const progressFilled = document.getElementById("progressFilled");
-      const currentTimeDisp = document.getElementById("currentTime");
-      const totalTimeDisp = document.getElementById("totalTime");
-      const remainingTimeDisp = document.getElementById("remainingTime");
-      const trackTitleDisp = document.getElementById("trackTitle");
-      const canvas = document.getElementById("ambientCanvas");
-      const ctx = canvas.getContext("2d");
-      const spiralStage = document.getElementById("spiralStage");
-      const spiralCanvas = document.getElementById("spiralCanvas");
+  <audio id="audioSource" preload="metadata" crossorigin="anonymous"></audio>
 
-      // Auto-hide References
-      const hudFrame = document.getElementById("hudFrame");
-      const hudHeader = document.getElementById("hudHeader");
-      const hudControls = document.getElementById("hudControls");
+  <script>
+    // DOM References
+    const audio = document.getElementById('audioSource');
+    const wordDisplay = document.getElementById('wordDisplay');
+    const marker = document.getElementById('marker');
+    const playBtn = document.getElementById('playBtn');
+    const rwBtn = document.getElementById('rwBtn');
+    const ffBtn = document.getElementById('ffBtn');
+    const fsBtn = document.getElementById('fsBtn');
+    const progressBar = document.getElementById('progressBar');
+    const progressFilled = document.getElementById('progressFilled');
+    const currentTimeDisp = document.getElementById('currentTime');
+    const totalTimeDisp = document.getElementById('totalTime');
+    const remainingTimeDisp = document.getElementById('remainingTime');
+    const trackTitleDisp = document.getElementById('trackTitle');
+    const canvas = document.getElementById('ambientCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Auto-hide References
+    const hudFrame = document.getElementById('hudFrame');
+    const hudHeader = document.getElementById('hudHeader');
+    const hudControls = document.getElementById('hudControls');
+    
+    // Modal References
+    const selectionModal = document.getElementById('selectionModal');
+    const inputArtist = document.getElementById('inputArtist');
+    const inputUuid = document.getElementById('inputUuid');
+    const loadDataBtn = document.getElementById('loadDataBtn');
 
-      // Modal References
-      const selectionModal = document.getElementById("selectionModal");
-      const inputArtist = document.getElementById("inputArtist");
-      const inputUuid = document.getElementById("inputUuid");
-      const loadDataBtn = document.getElementById("loadDataBtn");
+    let audioCtx = null;
+    let analyser = null;
+    let sourceNode = null;
+    let lastRenderedIndex = -1;
+    let idleTimer = null;
+    let transcript = [];
 
-      let audioCtx = null;
-      let analyser = null;
-      let sourceNode = null;
-      let lastRenderedIndex = -1;
-      let idleTimer = null;
-      let transcript = [];
+    // ==========================================
+    // DATA FETCHING & INITIALIZATION
+    // ==========================================
+    
+    // Params end up in URLs: only real UUIDs are accepted (anything else opens the picker).
+    const UUID_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+    const urlParams = new URLSearchParams(window.location.search);
+    const uuidParam = urlParams.get('uuid') || urlParams.get('id');
+    const artistParam = urlParams.get('artist') || urlParams.get('aid');
 
-      // ==========================================
-      // URL OPTIONS: ?spiral=off  ?ambient=off  (also 0 / false / no / hide)
-      // ==========================================
-      const _q = new URLSearchParams(window.location.search);
-      const isOff = (k) =>
-        ["0", "off", "false", "no", "hide", "none"].includes(
-          (_q.get(k) || "").toLowerCase(),
-        );
-      const SPIRAL_ON = !isOff("spiral");
-      const AMBIENT_ON = !isOff("ambient");
-      if (!SPIRAL_ON) spiralStage.style.display = "none";
-      if (!AMBIENT_ON) canvas.style.display = "none";
+    if (!uuidParam || !UUID_RE.test(uuidParam) || (artistParam && !UUID_RE.test(artistParam))) {
+      selectionModal.classList.add('open');
+    } else {
+      initializePlayer(artistParam && artistParam.toLowerCase(), uuidParam.toLowerCase());
+    }
 
-      // ==========================================
-      // HYPNOTIC RED SPIRAL GENERATION (WIDENING BANDS)
-      // ==========================================
-      function generateRedSpiral() {
-        const size = 1600;
-        spiralCanvas.width = size;
-        spiralCanvas.height = size;
-        const sCtx = spiralCanvas.getContext("2d");
-        const imgData = sCtx.createImageData(size, size);
-        const data = imgData.data;
-
-        const cx = size / 2;
-        const cy = size / 2;
-        const R = cx;
-        const TURNS = 11; // rings from centre to edge
-        const POWER = 1.5; // >1 = tight core, bands widen outward
-        const invPower = 1 / POWER;
-        const invTwoPi = 1 / (2 * Math.PI);
-
-        let idx = 0;
-        for (let y = 0; y < size; y++) {
-          const dy = y - cy;
-          const dy2 = dy * dy;
-          for (let x = 0; x < size; x++) {
-            const dx = x - cx;
-            const r = Math.sqrt(dx * dx + dy2);
-
-            if (r > R) {
-              data[idx + 3] = 0;
-              idx += 4;
-              continue;
-            }
-
-            const theta = Math.atan2(dy, dx);
-            const normTheta = (theta + Math.PI) * invTwoPi;
-            // phase (in turns) grows with r^(1/POWER) -> pitch grows outward
-            const phase = TURNS * Math.pow(r / R, invPower);
-            const f = (((phase - normTheta) % 1) + 1) % 1;
-
-            // Equal-width band and gap (50/50), thinning slightly at the core
-            const taper = Math.min(1, Math.pow(r / 40, 0.6));
-            const halfWidth = 0.12 + 0.13 * taper; // max 0.25 = 50%
-            const dist = Math.abs(f - 0.25);
-            const distToEdge = halfWidth - dist;
-
-            // Screen-space antialiasing from the local phase gradient
-            const dPhaseDr =
-              (TURNS * invPower * Math.pow(Math.max(r, 1), invPower - 1)) /
-              Math.pow(R, invPower);
-            const grad = Math.sqrt(
-              dPhaseDr * dPhaseDr + Math.pow(invTwoPi / Math.max(r, 1.2), 2),
-            );
-            const edgeWidth = Math.max(0.002, grad * 0.85);
-            const bandT = Math.max(
-              0,
-              Math.min(1, 0.5 + distToEdge / edgeWidth),
-            );
-
-            // Small fade only at the very rim of the circle
-            const edgeFade =
-              r > 0.94 * R ? Math.max(0, (R - r) / (0.06 * R)) : 1;
-
-            // Colour ramps with radius: deep red core -> bright crimson edge
-            const t = Math.pow(r / R, 0.8);
-            const redVal = 70 + 175 * t;
-            const greenVal = 4 + 34 * t;
-            const blueVal = 18 + 62 * t;
-
-            data[idx] = Math.round(
-              (redVal * bandT + 4 * (1 - bandT)) * edgeFade,
-            );
-            data[idx + 1] = Math.round(
-              (greenVal * bandT + 3 * (1 - bandT)) * edgeFade,
-            );
-            data[idx + 2] = Math.round(
-              (blueVal * bandT + 8 * (1 - bandT)) * edgeFade,
-            );
-            data[idx + 3] = Math.round(255 * edgeFade);
-
-            idx += 4;
-          }
-        }
-        sCtx.putImageData(imgData, 0, 0);
+    loadDataBtn.addEventListener('click', () => {
+      const aId = inputArtist.value.trim();
+      const uId = inputUuid.value.trim();
+      if (aId && uId) {
+        window.location.href = `?uuid=${uId}&artist=${aId}`;
       }
-      if (SPIRAL_ON) generateRedSpiral();
+    });
 
-      // ==========================================
-      // DATA FETCHING & INITIALIZATION
-      // ==========================================
-      const UUID_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-      const urlParams = new URLSearchParams(window.location.search);
-      const uuidParam = urlParams.get("uuid") || urlParams.get("id");
-      const artistParam = urlParams.get("artist") || urlParams.get("aid");
-
-      if (
-        !uuidParam ||
-        !UUID_RE.test(uuidParam) ||
-        (artistParam && !UUID_RE.test(artistParam))
-      ) {
-        selectionModal.classList.add("open");
-      } else {
-        initializePlayer(
-          artistParam && artistParam.toLowerCase(),
-          uuidParam.toLowerCase(),
-        );
-      }
-
-      loadDataBtn.addEventListener("click", () => {
-        const aId = inputArtist.value.trim();
-        const uId = inputUuid.value.trim();
-        if (aId && uId) {
-          window.location.href = `?uuid=${uId}&artist=${aId}`;
-        }
-      });
-
-      async function fetchRecord(artist, uuid) {
-        if (artist && uuid) {
-          try {
-            const res = await fetch(
-              window.resolveDbUrl(`${artist}/records/${uuid}.json`, {
-                fresh: true,
-              }),
-            );
-            if (res.ok) return await res.json();
-          } catch (e) {}
-        }
+    async function fetchRecord(artist, uuid) {
+      // full record: hetaira-db/<artist>/records/<uuid>.json
+      if (artist && uuid) {
         try {
-          const res = await fetch(
-            window.resolveDbUrl("summary-all.json", { fresh: true }),
-          );
-          if (res.ok)
-            return (
-              (await res.json()).find(
-                (i) => i.uuid === uuid || i.id === uuid,
-              ) || null
-            );
+          const res = await fetch(window.resolveDbUrl(`${artist}/records/${uuid}.json`, { fresh: true }));
+          if (res.ok) return await res.json();
         } catch (e) {}
-        return null;
       }
+      // no artist in the link: find the record in the public index
+      try {
+        const res = await fetch(window.resolveDbUrl('summary-all.json', { fresh: true }));
+        if (res.ok) return (await res.json()).find(i => i.uuid === uuid || i.id === uuid) || null;
+      } catch (e) {}
+      return null;
+    }
 
-      async function initializePlayer(artist, uuid) {
-        try {
-          const item = await fetchRecord(artist, uuid);
-          const resolvedArtist = item?.artistUuid || artist;
+    async function initializePlayer(artist, uuid) {
+      try {
+        const item = await fetchRecord(artist, uuid);
+        const resolvedArtist = item?.artistUuid || artist;
 
-          trackTitleDisp.textContent = item?.title || "VISUALIZER PROTOCOL";
+        trackTitleDisp.textContent = item?.title || "VISUALIZER PROTOCOL";
 
-          const audioFile =
-            (typeof item?.file === "string" && item.file) ||
-            `${resolvedArtist}/audio/${uuid}.mp3`;
-          const audioUrls = window.assetUrls(audioFile, "audio");
-          let mirror = 0;
-          audio.crossOrigin = "anonymous";
-          audio.addEventListener("error", () => {
-            if (mirror + 1 < audioUrls.length) {
-              const t = audio.currentTime,
-                wasPlaying = !audio.paused;
-              audio.src = audioUrls[++mirror];
-              audio.currentTime = t;
-              if (wasPlaying) audio.play().catch(() => {});
-            } else {
-              transitionWord("AUDIO ERROR");
-            }
-          });
-
-          const vttPath =
-            typeof item?.vtt === "string" && item.vtt
-              ? item.vtt
-              : `${resolvedArtist}/vtt/${uuid}.vtt`;
-          try {
-            const response = await fetch(window.resolveVttUrl(vttPath));
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            transcript = parseVttToTimedWords(await response.text());
-            transitionWord(transcript.length ? "STANDBY" : "NO CUES");
-          } catch (error) {
-            console.error("Error loading VTT:", error);
-            transcript = [];
-            transitionWord("VTT ERROR");
-          }
-
-          if (audioUrls.length) audio.src = audioUrls[0];
-          else transitionWord("AUDIO ERROR");
-        } catch (error) {
-          console.error("Error initializing player:", error);
-          transitionWord("SYSTEM FAILURE");
-        }
-      }
-
-      // ==========================================
-      // VTT PARSING ENGINE
-      // ==========================================
-      function timeToSeconds(timeStr) {
-        const parts = timeStr.split(/[:.,]/);
-        let hours = 0,
-          mins = 0,
-          secs = 0,
-          ms = 0;
-        if (parts.length === 4) {
-          hours = parseInt(parts[0], 10);
-          mins = parseInt(parts[1], 10);
-          secs = parseInt(parts[2], 10);
-          ms = parseInt(parts[3], 10);
-        } else if (parts.length === 3) {
-          mins = parseInt(parts[0], 10);
-          secs = parseInt(parts[1], 10);
-          ms = parseInt(parts[2], 10);
-        }
-        return hours * 3600 + mins * 60 + secs + ms / 1000;
-      }
-
-      function parseVttToTimedWords(vttText) {
-        const lines = vttText.split(/\r?\n/);
-        const results = [];
-        const cueTimeRegex =
-          /(?:(\d{2}):)?(\d{2}):(\d{2})[.,](\d{3})\s*-->\s*(?:(\d{2}):)?(\d{2}):(\d{2})[.,](\d{3})/;
-
-        for (let i = 0; i < lines.length; i++) {
-          const match = lines[i].match(cueTimeRegex);
-          if (match) {
-            const startHours = parseInt(match[1] || "0", 10);
-            const startMinutes = parseInt(match[2], 10);
-            const startSeconds = parseInt(match[3], 10);
-            const startMillis = parseInt(match[4], 10);
-            const cueStartTime =
-              startHours * 3600 +
-              startMinutes * 60 +
-              startSeconds +
-              startMillis / 1000;
-
-            const endHours = parseInt(match[5] || "0", 10);
-            const endMinutes = parseInt(match[6], 10);
-            const endSeconds = parseInt(match[7], 10);
-            const endMillis = parseInt(match[8], 10);
-            const cueEndTime =
-              endHours * 3600 + endMinutes * 60 + endSeconds + endMillis / 1000;
-
-            let j = i + 1;
-            let currentWordTime = cueStartTime;
-            let cueWords = [];
-
-            while (j < lines.length && lines[j].trim() !== "") {
-              const chunks = lines[j].trim().split(/\s+/);
-
-              for (let chunk of chunks) {
-                if (!chunk) continue;
-
-                const tagMatch = chunk.match(
-                  /<((?:\d{2}:)?\d{2}:\d{2}[.,]\d{3})>/,
-                );
-                if (tagMatch) currentWordTime = timeToSeconds(tagMatch[1]);
-
-                let cleanWord = chunk
-                  .replace(/<[^>]+>/g, "")
-                  .replace(/[.,?!"]/g, "");
-                if (cleanWord)
-                  cueWords.push({
-                    word: cleanWord.toUpperCase(),
-                    time: currentWordTime,
-                  });
-              }
-              j++;
-            }
-
-            if (cueWords.length > 1) {
-              const allSameTime = cueWords.every(
-                (cw) => cw.time === cueWords[0].time,
-              );
-              if (allSameTime) {
-                const duration = cueEndTime - cueStartTime;
-                const step = Math.max(duration / cueWords.length, 0.1);
-                cueWords.forEach((cw, index) => {
-                  cw.time = Number((cueStartTime + step * index).toFixed(3));
-                });
-              }
-            }
-            results.push(...cueWords);
-          }
-        }
-        return results;
-      }
-
-      // ==========================================
-      // AUDIO & VISUAL LOGIC
-      // ==========================================
-      function setupAudioNodes() {
-        if (audioCtx) return;
-        try {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          analyser = audioCtx.createAnalyser();
-          analyser.fftSize = 256;
-          analyser.smoothingTimeConstant = 0.88;
-          sourceNode = audioCtx.createMediaElementSource(audio);
-          sourceNode.connect(analyser);
-          analyser.connect(audioCtx.destination);
-        } catch (e) {
-          console.warn("AudioContext setup failed:", e);
-        }
-      }
-
-      let ripplePhase = 0;
-      function drawHypnoticField() {
-        requestAnimationFrame(drawHypnoticField);
-        const w = (canvas.width = window.innerWidth);
-        const h = (canvas.height = window.innerHeight);
-        ctx.clearRect(0, 0, w, h);
-
-        let energy = 0.15;
-        if (analyser) {
-          const buffer = new Uint8Array(analyser.frequencyBinCount);
-          analyser.getByteFrequencyData(buffer);
-          let sum = 0;
-          for (let i = 0; i < buffer.length; i++) sum += buffer[i];
-          energy = Math.max(0.12, sum / buffer.length / 95);
-
-          // Softly pulse the spiral opacity with audio resonance
-          spiralStage.style.opacity = (0.35 + energy * 0.22).toFixed(3);
-        }
-
-        ripplePhase += 0.012 + energy * 0.01;
-        const centerX = w / 2;
-        const centerY = h / 2;
-
-        for (let r = 1; r <= 7; r++) {
-          const radius =
-            (r * 65 + Math.sin(ripplePhase + r * 0.8) * 25) *
-            (0.8 + energy * 0.4);
-          const alpha = Math.max(0.02, (1 - r / 7) * 0.22 * energy);
-          ctx.beginPath();
-          ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(255, 42, 85, ${alpha})`;
-          ctx.lineWidth = 1.2;
-          ctx.stroke();
-        }
-
-        for (let layer = 0; layer < 2; layer++) {
-          const offset = layer * 1.5;
-          ctx.beginPath();
-          ctx.moveTo(0, h * 0.65);
-          for (let x = 0; x <= w; x += 15) {
-            const y =
-              h * 0.65 +
-              Math.sin(x * 0.003 + ripplePhase + offset) * (20 * energy) +
-              Math.cos(x * 0.007 - ripplePhase * 0.5) * (15 * energy);
-            ctx.lineTo(x, y);
-          }
-          ctx.strokeStyle =
-            layer === 0
-              ? `rgba(255, 42, 85, ${0.1 + energy * 0.18})`
-              : `rgba(255, 255, 255, 0.05)`;
-          ctx.lineWidth = layer === 0 ? 2 : 1;
-          ctx.stroke();
-        }
-      }
-      if (AMBIENT_ON) drawHypnoticField();
-
-      function transitionWord(word) {
-        wordDisplay.classList.add("transitioning");
-        if (marker) marker.style.transform = "translateY(16px) scale(1.1)";
-        setTimeout(() => {
-          wordDisplay.textContent = word;
-          wordDisplay.classList.remove("transitioning");
-          if (marker) marker.style.transform = "translateY(8px) scale(1)";
-        }, 160);
-      }
-
-      async function togglePlay() {
-        if (!audio.src) return;
-        setupAudioNodes();
-        if (audioCtx && audioCtx.state === "suspended") {
-          try {
-            await audioCtx.resume();
-          } catch (e) {}
-        }
-
-        if (audio.paused) {
-          try {
-            await audio.play();
-          } catch (e) {
-            console.warn("Audio play blocked or failed:", e);
-          }
-        } else {
-          audio.pause();
-        }
-      }
-
-      playBtn.addEventListener("click", togglePlay);
-
-      audio.addEventListener("play", () => {
-        spiralStage.classList.add("spiral-spinning");
-        playBtn.textContent = "❚❚ PAUSE";
-      });
-
-      audio.addEventListener("pause", () => {
-        spiralStage.classList.remove("spiral-spinning");
-        playBtn.textContent = "▶ PLAY";
-      });
-
-      audio.addEventListener("ended", () => {
-        spiralStage.classList.remove("spiral-spinning");
-        playBtn.textContent = "▶ PLAY";
-        lastRenderedIndex = -1;
-      });
-
-      audio.addEventListener("loadedmetadata", () => {
-        totalTimeDisp.textContent = formatTime(audio.duration);
-        updateRemainingTime(0, audio.duration);
-      });
-
-      audio.addEventListener("error", () => {
-        console.warn("Audio failed to load:", audio.src);
-        playBtn.textContent = "FEED ERROR";
-        transitionWord("AUDIO ERROR");
-        spiralStage.classList.remove("spiral-spinning");
-      });
-
-      audio.addEventListener("timeupdate", () => {
-        const cur = audio.currentTime;
-        const total = audio.duration || 1;
-
-        progressFilled.style.width = `${(cur / total) * 100}%`;
-        currentTimeDisp.textContent = formatTime(cur);
-        updateRemainingTime(cur, total);
-
-        let activeIndex = -1;
-        for (let i = 0; i < transcript.length; i++) {
-          if (cur >= transcript[i].time) {
-            activeIndex = i;
+        // Audio: hetaira-c1, then c2, then c3 (same layout). crossOrigin is required: the analyser below
+        // would otherwise receive silence from cross-origin media and mute the sound.
+        const audioFile = (typeof item?.file === 'string' && item.file) || `${resolvedArtist}/audio/${uuid}.mp3`;
+        const audioUrls = window.assetUrls(audioFile, 'audio');
+        let mirror = 0;
+        audio.crossOrigin = 'anonymous';
+        audio.addEventListener('error', () => {
+          if (mirror + 1 < audioUrls.length) {                 // try the next repo, keep the position
+            const t = audio.currentTime, wasPlaying = !audio.paused;
+            audio.src = audioUrls[++mirror];
+            audio.currentTime = t;
+            if (wasPlaying) audio.play().catch(() => {});
           } else {
-            break;
+            transitionWord("AUDIO ERROR");
           }
+        });
+
+        // Subtitles: the record's `vtt` path (hetaira-vtt/<artist>/vtt/<uuid>.vtt); a flag/empty value falls back to that convention
+        const vttPath = (typeof item?.vtt === 'string' && item.vtt) ? item.vtt : `${resolvedArtist}/vtt/${uuid}.vtt`;
+        try {
+          const response = await fetch(window.resolveVttUrl(vttPath));
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          transcript = parseVttToTimedWords(await response.text());
+          transitionWord(transcript.length ? "STANDBY" : "NO CUES");
+        } catch (error) {
+          console.error("Error loading VTT:", error);
+          transcript = [];
+          transitionWord("VTT ERROR");
         }
 
-        if (activeIndex !== -1 && activeIndex !== lastRenderedIndex) {
-          transitionWord(transcript[activeIndex].word);
-          lastRenderedIndex = activeIndex;
-        }
-      });
+        // Initialize audio regardless of VTT success
+        if (audioUrls.length) audio.src = audioUrls[0];
+        else transitionWord("AUDIO ERROR");
 
-      function formatTime(secs) {
-        if (isNaN(secs) || !isFinite(secs)) return "00:00.0";
-        const m = Math.floor(secs / 60);
-        const s = Math.floor(secs % 60);
-        const ms = Math.floor((secs % 1) * 10);
-        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${ms}`;
+      } catch (error) {
+        console.error("Error initializing player:", error);
+        transitionWord("SYSTEM FAILURE");
       }
+    }
 
-      function updateRemainingTime(current, total) {
-        if (isNaN(total) || !isFinite(total)) return;
-        const remaining = Math.max(0, total - current);
-        const m = Math.floor(remaining / 60);
-        const s = Math.floor(remaining % 60);
-        remainingTimeDisp.textContent = `-${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+
+    // ==========================================
+    // VTT PARSING ENGINE
+    // ==========================================
+    
+    function timeToSeconds(timeStr) {
+      const parts = timeStr.split(/[:.,]/);
+      let hours = 0, mins = 0, secs = 0, ms = 0;
+      if (parts.length === 4) {
+        hours = parseInt(parts[0], 10);
+        mins = parseInt(parts[1], 10);
+        secs = parseInt(parts[2], 10);
+        ms = parseInt(parts[3], 10);
+      } else if (parts.length === 3) {
+        mins = parseInt(parts[0], 10);
+        secs = parseInt(parts[1], 10);
+        ms = parseInt(parts[2], 10);
       }
+      return hours * 3600 + mins * 60 + secs + (ms / 1000);
+    }
 
-      progressBar.addEventListener("click", (e) => {
-        if (!audio.duration) return;
-        const rect = progressBar.getBoundingClientRect();
-        audio.currentTime =
-          ((e.clientX - rect.left) / rect.width) * audio.duration;
-        lastRenderedIndex = -1;
-      });
+    function parseVttToTimedWords(vttText) {
+      const lines = vttText.split(/\r?\n/);
+      const results = [];
+      const cueTimeRegex = /(?:(\d{2}):)?(\d{2}):(\d{2})[.,](\d{3})\s*-->\s*(?:(\d{2}):)?(\d{2}):(\d{2})[.,](\d{3})/;
 
-      rwBtn.addEventListener("click", () => {
-        if (audio.duration)
-          audio.currentTime = Math.max(0, audio.currentTime - 10);
-        lastRenderedIndex = -1;
-      });
+      for (let i = 0; i < lines.length; i++) {
+        const match = lines[i].match(cueTimeRegex);
+        if (match) {
+          const startHours = parseInt(match[1] || "0", 10);
+          const startMinutes = parseInt(match[2], 10);
+          const startSeconds = parseInt(match[3], 10);
+          const startMillis = parseInt(match[4], 10);
+          const cueStartTime = startHours * 3600 + startMinutes * 60 + startSeconds + (startMillis / 1000);
 
-      ffBtn.addEventListener("click", () => {
-        if (audio.duration)
-          audio.currentTime = Math.min(audio.duration, audio.currentTime + 10);
-        lastRenderedIndex = -1;
-      });
+          const endHours = parseInt(match[5] || "0", 10);
+          const endMinutes = parseInt(match[6], 10);
+          const endSeconds = parseInt(match[7], 10);
+          const endMillis = parseInt(match[8], 10);
+          const cueEndTime = endHours * 3600 + endMinutes * 60 + endSeconds + (endMillis / 1000);
 
-      // ==========================================
-      // FULLSCREEN & CONTROLS AUTO-HIDE LOGIC
-      // ==========================================
-      function isFullscreen() {
-        return !!(
-          document.fullscreenElement || document.webkitFullscreenElement
-        );
-      }
+          let j = i + 1;
+          let currentWordTime = cueStartTime; 
+          let cueWords = [];
 
-      fsBtn.addEventListener("click", () => {
-        if (!isFullscreen()) {
-          document.documentElement.requestFullscreen().catch(() => {});
-        } else {
-          if (document.exitFullscreen) document.exitFullscreen();
-        }
-      });
+          while (j < lines.length && lines[j].trim() !== '') {
+            const chunks = lines[j].trim().split(/\s+/);
 
-      function resetIdleTimer() {
-        clearTimeout(idleTimer);
+            for (let chunk of chunks) {
+              if (!chunk) continue;
 
-        if (isFullscreen()) {
-          document.documentElement.classList.add("controls-active");
-          document.documentElement.classList.remove("idle-hidden");
-        } else {
-          hudControls.classList.remove("autohide");
-          hudHeader.classList.remove("autohide");
-          hudFrame.classList.remove("autohide");
-        }
+              const tagMatch = chunk.match(/<((?:\d{2}:)?\d{2}:\d{2}[.,]\d{3})>/);
+              if (tagMatch) currentWordTime = timeToSeconds(tagMatch[1]);
+              
+              let cleanWord = chunk.replace(/<[^>]+>/g, '').replace(/[.,?!"]/g, '');
+              if (cleanWord) cueWords.push({ word: cleanWord.toUpperCase(), time: currentWordTime });
+            }
+            j++;
+          }
 
-        // Hide faster in fullscreen (2s) vs windowed (3.5s)
-        const timeout = isFullscreen() ? 2000 : 3500;
-        idleTimer = setTimeout(() => {
-          if (!audio.paused || isFullscreen()) {
-            if (isFullscreen()) {
-              document.documentElement.classList.remove("controls-active");
-              document.documentElement.classList.add("idle-hidden");
-            } else {
-              hudControls.classList.add("autohide");
-              hudHeader.classList.add("autohide");
-              hudFrame.classList.add("autohide");
+          if (cueWords.length > 1) {
+            const allSameTime = cueWords.every(cw => cw.time === cueWords[0].time);
+            if (allSameTime) {
+              const duration = cueEndTime - cueStartTime;
+              const step = Math.max(duration / cueWords.length, 0.1); 
+              cueWords.forEach((cw, index) => {
+                cw.time = Number((cueStartTime + (step * index)).toFixed(3));
+              });
             }
           }
-        }, timeout);
+          results.push(...cueWords);
+        }
+      }
+      return results;
+    }
+
+    // ==========================================
+    // AUDIO & VISUAL LOGIC
+    // ==========================================
+
+    function setupAudioNodes() {
+      if (audioCtx) return;
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.88;
+        sourceNode = audioCtx.createMediaElementSource(audio);
+        sourceNode.connect(analyser);
+        analyser.connect(audioCtx.destination);
+      } catch (e) {
+        console.warn("AudioContext setup failed:", e);
+      }
+    }
+
+    let ripplePhase = 0;
+    function drawHypnoticField() {
+      requestAnimationFrame(drawHypnoticField);
+      const w = canvas.width = window.innerWidth;
+      const h = canvas.height = window.innerHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      let energy = 0.15;
+      if (analyser) {
+        const buffer = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteFrequencyData(buffer);
+        let sum = 0;
+        for (let i = 0; i < buffer.length; i++) sum += buffer[i];
+        energy = Math.max(0.12, (sum / buffer.length) / 95);
       }
 
-      document.addEventListener("fullscreenchange", () => {
-        if (isFullscreen()) {
-          fsBtn.textContent = "EXIT FS";
-          resetIdleTimer();
-        } else {
-          fsBtn.textContent = "FULLSCREEN";
-          document.documentElement.classList.remove(
-            "controls-active",
-            "idle-hidden",
-          );
-          hudControls.classList.remove("autohide");
-          hudHeader.classList.remove("autohide");
-          hudFrame.classList.remove("autohide");
-        }
-      });
+      ripplePhase += 0.012 + (energy * 0.01);
+      const centerX = w / 2;
+      const centerY = h / 2;
 
-      window.addEventListener("mousemove", resetIdleTimer);
-      window.addEventListener("touchstart", resetIdleTimer);
+      for (let r = 1; r <= 7; r++) {
+        const radius = (r * 65 + Math.sin(ripplePhase + r * 0.8) * 25) * (0.8 + energy * 0.4);
+        const alpha = Math.max(0.02, (1 - (r / 7)) * 0.22 * energy);
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(255, 42, 85, ${alpha})`;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
 
-      // Double-click background to toggle fullscreen
-      window.addEventListener("dblclick", (e) => {
-        if (e.target.closest(".hud-controls, .selection-modal, button, input"))
-          return;
-        if (!isFullscreen()) {
-          document.documentElement.requestFullscreen().catch(() => {});
-        } else {
-          if (document.exitFullscreen) document.exitFullscreen();
+      for (let layer = 0; layer < 2; layer++) {
+        const offset = layer * 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.65);
+        for (let x = 0; x <= w; x += 15) {
+          const y = (h * 0.65) + 
+                    Math.sin(x * 0.003 + ripplePhase + offset) * (20 * energy) +
+                    Math.cos(x * 0.007 - ripplePhase * 0.5) * (15 * energy);
+          ctx.lineTo(x, y);
         }
-      });
-    </script>
-  </body>
+        ctx.strokeStyle = layer === 0 ? `rgba(255, 42, 85, ${0.1 + energy * 0.18})` : `rgba(255, 255, 255, 0.05)`;
+        ctx.lineWidth = layer === 0 ? 2 : 1;
+        ctx.stroke();
+      }
+    }
+    drawHypnoticField();
+
+    function transitionWord(word) {
+      wordDisplay.classList.add('transitioning');
+      marker.style.transform = 'translateY(16px) scale(1.1)';
+      setTimeout(() => {
+        wordDisplay.textContent = word;
+        wordDisplay.classList.remove('transitioning');
+        marker.style.transform = 'translateY(8px) scale(1)';
+      }, 160);
+    }
+
+    async function togglePlay() {
+      if (!audio.src) return;
+      setupAudioNodes();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        try { await audioCtx.resume(); } catch (e) {}
+      }
+
+      if (audio.paused) {
+        try {
+          await audio.play();
+          playBtn.textContent = "❚❚ PAUSE";
+        } catch (e) {
+          console.warn("Audio play blocked or failed:", e);
+        }
+      } else {
+        audio.pause();
+        playBtn.textContent = "▶ PLAY";
+      }
+    }
+    
+    playBtn.addEventListener('click', togglePlay);
+
+    audio.addEventListener('loadedmetadata', () => {
+      totalTimeDisp.textContent = formatTime(audio.duration);
+      updateRemainingTime(0, audio.duration);
+    });
+
+    audio.addEventListener('error', () => {
+      console.warn("Audio failed to load:", audio.src);
+      playBtn.textContent = "FEED ERROR";
+      transitionWord("AUDIO ERROR");
+    });
+
+    audio.addEventListener('timeupdate', () => {
+      const cur = audio.currentTime;
+      const total = audio.duration || 1;
+
+      progressFilled.style.width = `${(cur / total) * 100}%`;
+      currentTimeDisp.textContent = formatTime(cur);
+      updateRemainingTime(cur, total);
+
+      let activeIndex = -1;
+      for (let i = 0; i < transcript.length; i++) {
+        if (cur >= transcript[i].time) {
+          activeIndex = i;
+        } else {
+          break;
+        }
+      }
+
+      if (activeIndex !== -1 && activeIndex !== lastRenderedIndex) {
+        transitionWord(transcript[activeIndex].word);
+        lastRenderedIndex = activeIndex;
+      }
+    });
+
+    audio.addEventListener('ended', () => {
+      playBtn.textContent = "▶ PLAY";
+      lastRenderedIndex = -1;
+    });
+
+    function formatTime(secs) {
+      if (isNaN(secs) || !isFinite(secs)) return "00:00.0";
+      const m = Math.floor(secs / 60);
+      const s = Math.floor(secs % 60);
+      const ms = Math.floor((secs % 1) * 10);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${ms}`;
+    }
+
+    function updateRemainingTime(current, total) {
+      if (isNaN(total) || !isFinite(total)) return;
+      const remaining = Math.max(0, total - current);
+      const m = Math.floor(remaining / 60);
+      const s = Math.floor(remaining % 60);
+      remainingTimeDisp.textContent = `-${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    progressBar.addEventListener('click', (e) => {
+      if (!audio.duration) return;
+      const rect = progressBar.getBoundingClientRect();
+      audio.currentTime = ((e.clientX - rect.left) / rect.width) * audio.duration;
+      lastRenderedIndex = -1;
+    });
+
+    rwBtn.addEventListener('click', () => {
+      if (audio.duration) audio.currentTime = Math.max(0, audio.currentTime - 10);
+      lastRenderedIndex = -1;
+    });
+    
+    ffBtn.addEventListener('click', () => {
+      if (audio.duration) audio.currentTime = Math.min(audio.duration, audio.currentTime + 10);
+      lastRenderedIndex = -1;
+    });
+
+    fsBtn.addEventListener('click', () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else if (document.exitFullscreen) document.exitFullscreen();
+    });
+
+    function resetIdleTimer() {
+      hudControls.classList.remove('autohide');
+      hudHeader.classList.remove('autohide');
+      hudFrame.classList.remove('autohide');
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        if (!audio.paused) {
+          hudControls.classList.add('autohide');
+          hudHeader.classList.add('autohide');
+          hudFrame.classList.add('autohide');
+        }
+      }, 3500);
+    }
+    window.addEventListener('mousemove', resetIdleTimer);
+    window.addEventListener('touchstart', resetIdleTimer);
+  </script>
+</body>
 </html>

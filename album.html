@@ -9,6 +9,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="stylesheet.css">
   <title>Album // HETAIRA.EROS</title>
+  <meta name="rating" content="adult">
+  <meta name="rta" content="RTA-5042-1996-1400-1577-RTA">
   <style>
     .album-hero { display: grid; grid-template-columns: 280px 1fr; gap: 2rem; align-items: end; margin-bottom: 2rem; }
     .album-hero .album-art { aspect-ratio: 1; background: #0d0610; border: 1px solid var(--card-border); overflow: hidden; position: relative; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%); }
@@ -18,13 +20,14 @@
     .album-meta { font-family: var(--font-mono); font-size: .8rem; color: var(--cyber-cyan); letter-spacing: 1px; margin: .8rem 0 1.2rem; }
     @media (max-width: 700px) { .album-hero { grid-template-columns: 1fr; } .album-hero .album-art { max-width: 280px; } }
   </style>
+  <script src="config.js"></script>
+  <script src="age-gate.js"></script>
 </head>
 <body data-nav="albums">
   <div class="container" id="mainContainer">
     <a href="albums.html" class="back-nav">&larr; ALL ALBUMS</a>
     <div id="albumBody"><div class="state-box">LOADING ALBUM...</div></div>
   </div>
-  <script src="config.js"></script>
   <script src="common.js"></script>
   <script src="listing.js"></script>
   <script>

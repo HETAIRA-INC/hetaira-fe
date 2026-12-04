@@ -16,6 +16,10 @@
     // hetaira-vtt: <artist-uuid>/vtt/<record-uuid>.vtt
     VTT_BASE_URL: GH + 'hetaira-vtt' + REF,
 
+    // Entry screen shown before any content (see age-gate.js). `version`: raise it to ask every visitor again.
+    // exitUrl is where "Leave" goes. This is a self-declaration, not age assurance.
+    AGE_GATE: { enabled: true, minAge: 18, days: 30, version: 1, exitUrl: 'https://www.google.com' },
+
     PAGE_SIZE: 12,                // cards per batch on grids
     VERSION: ''                   // filled in by common.js from manifest.json (cache key for every JSON file)
   };
@@ -25,6 +29,7 @@
   //   ?local=1   read from the admin server (npm start in hetaira-admin -> http://localhost:3000)
   //   ?local=0   back to the URLs above
   //   ?db=URL  ?covers=URL  ?audio=URL  ?vtt=URL   override one base (value "reset" clears it)
+  //   ?agegate=0 / ?agegate=1   switch the age gate off / on while developing
   if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
     try {
       const q = new URLSearchParams(location.search);
@@ -34,6 +39,9 @@
         store('DB_BASE_URL', 'http://localhost:3000/db/'); store('COVER_BASE_URLS', 'http://localhost:3000/media/');
         store('AUDIO_BASE_URLS', 'http://localhost:3000/media/'); store('VTT_BASE_URL', 'http://localhost:3000/vtt/');
       } else if (q.get('local') === '0') Object.values(KEYS).forEach(k => store(k, null));
+      if (q.get('agegate') === '0') localStorage.setItem('hetaira.AGE_GATE_OFF', '1');       // dev only: skip the age gate
+      else if (q.get('agegate') === '1') localStorage.removeItem('hetaira.AGE_GATE_OFF');
+      if (localStorage.getItem('hetaira.AGE_GATE_OFF')) cfg.AGE_GATE.enabled = false;
       for (const [param, key] of Object.entries(KEYS)) {
         if (q.has(param)) store(key, q.get(param) === 'reset' ? null : q.get(param));
         const saved = localStorage.getItem('hetaira.' + key);
